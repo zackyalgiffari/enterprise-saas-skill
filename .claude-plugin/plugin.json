@@ -1,0 +1,28 @@
+{
+  "name": "enterprise-saas",
+  "version": "0.1.0",
+  "description": "End-to-end architect and fullstack engineer for production-ready, enterprise-grade B2B SaaS: design, build, audit and review across UI/UX, frontend, security/IAM, backend, multi-tenancy and billing, resilience and data, DevOps/SRE and ORR, with MVP/Growth/Enterprise maturity tiers.",
+  "author": {
+    "name": "zackyalgiffari",
+    "url": "https://github.com/zackyalgiffari"
+  },
+  "homepage": "https://github.com/zackyalgiffari/enterprise-saas-skill",
+  "repository": "https://github.com/zackyalgiffari/enterprise-saas-skill",
+  "license": "MIT",
+  "keywords": [
+    "saas",
+    "multi-tenancy",
+    "enterprise",
+    "architecture",
+    "sso",
+    "scim",
+    "rbac",
+    "billing",
+    "metering",
+    "sre",
+    "orr",
+    "devops",
+    "soc2",
+    "agent-skills"
+  ]
+}

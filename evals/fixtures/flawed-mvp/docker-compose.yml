@@ -1,0 +1,11 @@
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: acme }
+  pgbouncer:
+    image: edoburu/pgbouncer
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/acme
+      POOL_MODE: transaction
+  redis: { image: redis:7 }
+  rabbit: { image: rabbitmq:3 }

@@ -1,0 +1,4 @@
+workspace/
+*.skill
+.DS_Store
+node_modules/

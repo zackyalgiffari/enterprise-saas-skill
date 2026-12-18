@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "enterprise-saas-marketplace",
+  "description": "Marketplace for the enterprise-saas plugin.",
+  "owner": {
+    "name": "zackyalgiffari",
+    "url": "https://github.com/zackyalgiffari"
+  },
+  "plugins": [
+    {
+      "name": "enterprise-saas",
+      "description": "End-to-end architect and fullstack engineer for enterprise-grade B2B SaaS, callable whole or per module.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}

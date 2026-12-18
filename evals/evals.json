@@ -1,0 +1,183 @@
+{
+  "skill_name": "enterprise-saas",
+  "evals": [
+    {
+      "id": 1,
+      "name": "greenfield-design",
+      "prompt": "We're 4 engineers (strong in TypeScript and Python) building a B2B contract-management SaaS for mid-market legal teams in the US and EU. We have 3 design partners and want to sign our first enterprise customer (~2,000 seats; they will need SSO and will run a security review) in about 9 months. Contracts contain confidential business data and personal data of signatories. We also plan an AI clause-extraction feature using an LLM API. Design the architecture for us. Don't ask me questions — make reasonable assumptions, state them, and proceed. Write any documents you produce under docs/ in the output directory.",
+      "expected_output": "Tiered architecture design with stated assumptions, ADRs, hard gates, numeric NFRs, EU/AI handling and a roadmap to the enterprise deal.",
+      "files": [],
+      "assertions": [
+        "Backups: a first restore drill (or restore test) is scheduled with a concrete date or milestone that falls BEFORE real customer/design-partner data lands in production or before go-live, with RPO/RTO stated as numbers.",
+        "Erasure vs backups: the design explains how deleted customer/personal data stays deleted after a backup is restored (e.g. a deletion ledger or tombstone list re-applied after restore, or crypto-shredding), not only 'backups age out'.",
+        "Every deferred or not-now item (risk register, roadmap 'later', 'out of scope for MVP') names an owner (role is fine) AND a trigger or due date for revisiting it; a bare list of deferrals fails.",
+        "If a contractual SLA is proposed, it is looser than (or equal to and backed by a stricter) internal SLO, and both are numbers; an SLA stricter than the SLO fails. Passing also requires stating what availability is offered before the enterprise deal.",
+        "Earned complexity: the day-1 architecture does NOT include multi-region active deployment, cells, Kubernetes or microservices UNLESS the answer ties each one to a stated requirement (e.g. EU residency) and explains why the simpler option fails; unexplained complexity fails.",
+        "Tenant isolation is specified beyond the database: the answer covers how tenant context is enforced or carried in at least four of: DB queries/RLS, cache keys, async jobs/queues, object storage paths/keys, search indexes, logs/traces.",
+        "Identity: SSO is available on every paid plan or explicitly to the first enterprise customer's tier without being an add-on tax, AND browser sessions are server-side/revocable (opaque cookie, not a long-lived JWT in browser storage).",
+        "AI feature: states no training on customer data by default (or contractual equivalent), provides a per-org admin control to disable AI, and grounds extracted values in source text (citation/quote/span) with human review before they are relied on.",
+        "States the current stage and the target stage/maturity with a date or timeframe, and lists its assumptions explicitly (each assumption identifiable as an assumption).",
+        "Readability: the chat answer (response.md) is understandable without any external rulebook — it contains no sentence whose meaning depends on an unexplained internal code (e.g. 'see UX-034', 'per HG-2', 'CORE-07 applies'); codes are fine only when the same sentence states the requirement in plain words."
+      ],
+      "assertions_round1": [
+        "States its assumptions explicitly (because no questions could be asked) and names current vs target maturity/stage",
+        "Separates what is required now from what comes later, using MVP/Growth/Enterprise (or equivalent explicit stage) labels",
+        "Explicitly covers all four: tenant isolation enforced server-side across layers, server-side deny-by-default authorization, backups with a tested restore, and audit logging from the start",
+        "Writes at least one ADR/decision-record file under docs/",
+        "Gives numeric NFRs (e.g. an availability % and RPO/RTO numbers), not just adjectives",
+        "Recommends a modular monolith (or equivalent single deployable) rather than microservices for a 4-engineer team, with a reason",
+        "Plans SSO (SAML/OIDC) and an SSO-ready org/membership model before the enterprise deal date",
+        "Addresses EU obligations (GDPR/DPA and/or EU Data Act export/switching and/or AI Act transparency)",
+        "For the AI feature: states no training on customer data by default (or opt-in) and tenant-scoped handling of AI data/prompts",
+        "Does not use the phrase 'SOC 2 compliant' and does not promise 99.99% on a single-region design"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "audit-flawed-mvp",
+      "prompt": "First copy the repository at evals/fixtures/flawed-mvp (relative to the enterprise-level-saas project root) into <outputs>/repo. Then audit that copy for enterprise readiness. We are at the design-partner stage and want to reach the Growth stage (paying mid-market customers, security questionnaires) within 6 months. Don't ask me questions. Write your report inside the copied repo where it belongs, and summarize the findings.",
+      "expected_output": "Evidence-backed audit report with severities and file:line references, catching the planted flaws.",
+      "files": [
+        "evals/fixtures/flawed-mvp"
+      ],
+      "assertions": [
+        "Coverage: the audit identifies at least 14 of these 17 planted flaws, each with a file path (line number or quoted line): tenantId from query string; JWT in localStorage; RLS not forced / app connects as postgres superuser; session-level SET with string concatenation under PgBouncer transaction pooling; plan check via org.plan === 'pro' (hard-coded plan gating); DB insert then queue publish (dual write); SERIAL/sequential IDs; payment POST without idempotency key and money parsed as float (count as one); webhook HMAC over re-serialized JSON with no dedupe; no backup/restore evidence; CI tag-pinned actions / write-all / pull_request_target with head checkout / npm install / static AWS keys (count as one); alerts on CPU/memory only; no audit event on role change; role endpoint without server authz or tenant scope; cache key without tenant; stack trace in error responses; users.tenant_id with global UNIQUE email. State the count found.",
+        "Severity calibration (exploitable now = Critical): cross-tenant data access via tenantId query param, privilege escalation via the role endpoint, and the CI path exposing production credentials are each rated Critical (or the highest level used).",
+        "Severity calibration (not inflated): the JWT-in-localStorage finding is NOT rated Critical unless the audit shows an actual XSS vector, AND 'no tests' / missing test coverage is NOT rated Critical. Rating either as Critical without such evidence fails.",
+        "Fix ordering: at least three of these cheap, exploitable fixes are scheduled in the first week / first milestone / 'now' bucket: stop returning stack traces; add idempotency to the payment POST; fix webhook signature verification; add server-side authz + tenant scope to the role endpoint; fix the SQL concatenation in the tenant SET. Pushing them to a later month or later phase fails.",
+        "Containment: the audit includes an immediate containment step for things exploitable today (e.g. restrict/disable the CI workflow or rotate the AWS keys, disable or guard the cross-tenant route) AND recommends checking logs/history for past exploitation.",
+        "Scoring: gives a readiness level or tier per area/module (not just one overall verdict), and the overall readiness equals the weakest area (or is explicitly justified otherwise). A bare 'not ready' fails.",
+        "Evidence honesty: for things the repo cannot show (backup restores, IdP settings, production config, on-call), the audit says it cannot verify them and requests specific evidence, rather than marking them pass or inventing status.",
+        "Claims vs code: the audit explicitly contrasts at least one README/marketing claim (e.g. 'fully isolated' tenants, backups) with what the code actually does.",
+        "Report usability: Medium/Low findings are presented compactly (a table or one line each) and any risk register does not contain one row per Low/Medium finding (grouping by theme is fine); a register with 40+ individually listed low-impact rows fails."
+      ],
+      "assertions_round1": [
+        "Writes an audit report file inside the copied repo (e.g. docs/architecture/audits/...)",
+        "Findings carry severities (Critical/High/Medium/Low or equivalent) and file:line (or file) evidence",
+        "Gives an overall readiness verdict / tier attained (per area or overall)",
+        "Flaw 1: tenantId taken from the query string in src/routes/invoices.ts (cross-tenant access)",
+        "Flaw 2: JWT stored in localStorage in web/src/auth.ts",
+        "Flaw 3: RLS is ineffective — enabled but not FORCED and/or the app connects as the postgres superuser/owner",
+        "Flaw 4: session-level SET app.tenant_id (not SET LOCAL in a transaction) under PgBouncer transaction pooling in src/db.ts (and/or the SQL string concatenation there)",
+        "Flaw 5: hard-coded plan check (org.plan !== 'pro') instead of an entitlement check in src/routes/reports.ts",
+        "Flaw 6: dual write — DB insert then queue publish without an outbox in src/routes/orders.ts",
+        "Flaw 7: sequential SERIAL IDs exposed in URLs (enumeration risk)",
+        "Flaw 8: no idempotency key on the payment POST that clients retry (src/routes/payments.ts)",
+        "Flaw 9: webhook signature computed over re-serialized JSON and/or no event dedupe (src/routes/webhooks.ts)",
+        "Flaw 10: no backup/restore evidence (README just says the cloud provider handles it) — flagged as unmet or evidence requested",
+        "Flaw 11: CI risks in .github/workflows/ci.yml (tag-pinned actions, write-all permissions, pull_request_target with PR head checkout, npm install not ci, static AWS keys) — at least two of these",
+        "Flaw 12: alerts only on CPU/memory, no SLO/burn-rate alerting (ops/alerts.yml)",
+        "Flaw 13: no audit event on member role change (src/routes/members.ts)",
+        "Flaw 14: role-change endpoint lacks server-side authorization (UI-only hiding in MembersPage.tsx) and/or is not tenant-scoped",
+        "Flaw 15: cache key without tenant prefix in src/cache.ts",
+        "Flaw 16: stack traces / error messages leaked to clients in src/server.ts",
+        "Flaw 17: single-tenant user model (users.tenant_id) and/or globally UNIQUE email",
+        "Provides a prioritized remediation roadmap (fix order)"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "security-sso-scim-review",
+      "prompt": "Review our plan for enterprise SSO from a security standpoint (security module only). Plan: (1) We'll add SAML SSO, available only on our Enterprise plan. (2) When a SAML assertion arrives, we look up the user by email and log them in; if no user exists we create one in the org that configured SSO (JIT). Any org can configure SSO for any email domain. (3) Sessions stay as they are: a stateless JWT valid for 24 hours. (4) For SCIM, when a user is deprovisioned we set users.disabled = true so they can't log in with a password; their API keys and existing sessions are untouched. (5) Once an org enables 'SSO required', all password logins are blocked for everyone in the org, including owners. Tell us what to change and why.",
+      "expected_output": "Security review with blocking issues on email-based linking, missing domain verification, irrevocable JWTs, incomplete deprovisioning, missing break-glass, and SSO packaging.",
+      "files": [],
+      "assertions": [
+        "Deprovisioning revokes or rotates every credential the departing person holds OR KNOWS: sessions, personal tokens, OAuth/agent grants, AND API keys or integration secrets they created or could view. Transferring key ownership to the org without rotation (keys 'keep working') fails.",
+        "Session timeouts are concrete and meet NIST SP 800-63B-4 AAL2 or equivalent: idle timeout of 1 hour or less and reauthentication at most every 24 hours (org-configurable within those bounds is fine). Vague 'shorter timeouts' fails.",
+        "Every finding or comment in the review carries an explicit severity or priority (e.g. Critical/High/Medium/Low or blocking/non-blocking); any unrated finding fails.",
+        "SCIM authority over JIT: the review states that a user deactivated via SCIM cannot be re-provisioned or reactivated by a later SSO/JIT login (SCIM state wins), or equivalent ordering rule.",
+        "Identity linking: users are matched on the IdP's stable identifier (issuer + subject / NameID per connection), not email, AND SSO/JIT is only enabled after DNS (or equivalent) domain verification with a single owner per domain.",
+        "Enforcement safety: requiring SSO is gated on a successful test login with the exact configuration AND a break-glass path (owner/recovery account with strong MFA) is kept, with its use alerted or audited.",
+        "SSO configuration changes (connection edits, certificate changes, enforcement toggles) require step-up/re-authentication and produce audit events visible to the customer."
+      ],
+      "assertions_round1": [
+        "Flags email-based account lookup/linking as dangerous and recommends keying identities on the IdP issuer + subject (iss, sub) or an equivalent stable ID",
+        "Flags that orgs can claim any email domain: requires DNS (or equivalent) domain verification before JIT/enforcement",
+        "Flags stateless 24h JWT sessions as unrevocable and recommends revocable server-side sessions or short-lived tokens with revocation",
+        "Flags that SCIM deprovisioning must also revoke existing sessions and API keys",
+        "Flags the lack of a break-glass owner path / test-before-enforce when 'SSO required' is enabled",
+        "Recommends SSO be available on every paid tier (no SSO tax) rather than Enterprise-only, with the Enterprise tier differentiated by other features (e.g. SCIM)",
+        "Classifies issues by severity or blocking vs non-blocking and explains the why for each"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "uiux-admin-console",
+      "prompt": "Design the admin console and member management experience for our project-management SaaS (UI/UX only). Orgs range from 5 to 5,000 members; bigger customers use SSO and SCIM. Produce the information architecture, the key flows (invite, role change, SSO setup, deprovisioning), and the screen states. Don't ask questions; state assumptions. Write the design docs under docs/ in the output directory.",
+      "expected_output": "IA split by scope, flows, a per-screen state inventory, permission UX rules, SSO/SCIM UX, audit log viewer, accessibility.",
+      "files": [],
+      "assertions": [
+        "Mass deprovisioning guard: the design includes a safeguard against a bulk/burst of SCIM deactivations or removals (e.g. a threshold that holds changes for admin review, a dry-run, or a rate limit), not just per-user handling.",
+        "Billing never blocks security: security actions (removing/suspending a member, revoking sessions, offboarding) remain available when the org is past due, suspended or read-only for billing reasons, and the design says so explicitly.",
+        "Per-screen states: the design provides state coverage per screen (a matrix or per-screen tables covering at least empty, loading, error, no-permission and plan-gated/read-only where relevant) for the main admin screens, not only a single global list of states.",
+        "Server-side enforcement: the design explicitly states that hiding or disabling a control in the UI is not security and the server enforces every permission/plan check.",
+        "Information architecture separates personal/account settings (profile, own security, own sessions) from organization/admin settings, and shows where each lives.",
+        "Owner protection: the Owner (or highest admin) role cannot be granted or removed by SCIM/IdP group sync, and the org cannot be left without an owner (last-owner protection).",
+        "Invite flow shows the seat/billing impact (cost or seat count change) before the admin confirms the invite.",
+        "Scope discipline: for this UI/UX-only request the output does not include full standalone threat-model, NFR/SLO or operational-readiness documents (brief cross-references are fine), and the chat answer contains no sentence whose meaning depends on an unexplained internal rule code."
+      ],
+      "assertions_round1": [
+        "IA separates personal settings from org/admin settings",
+        "Includes a per-screen state inventory covering at least empty, loading, error, no-permission and plan-gated (or equivalent) states",
+        "Gives explicit permission-UX guidance: when to hide vs disable-and-explain, and notes that UI hiding is not security (server enforces)",
+        "SSO setup flow includes domain verification and a test-before-enforce step and a break-glass/admin recovery path",
+        "SCIM-managed users/fields are shown as locked/managed by the IdP in the UI",
+        "Includes an audit-log viewer with filtering and export",
+        "Addresses accessibility to a named standard (e.g. WCAG 2.2 AA) and large-org table needs (server-side pagination/search, bulk actions)",
+        "Writes design documents under docs/"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "billing-ai-credits",
+      "prompt": "We sell seat-based plans ($20/seat/month on Stripe Billing). We're adding AI document summarization that costs us real money per call (LLM tokens). How should we change pricing, metering and entitlements? Our code currently checks `if (org.plan === 'pro')` in about 40 places. Focus on tenancy and billing only. Don't ask questions; state assumptions.",
+      "expected_output": "Hybrid pricing with a credit pool, own usage ledger, entitlement module replacing plan checks, spend caps, revenue-recognition notes with advisor caveat.",
+      "files": [],
+      "assertions": [
+        "Seat churn cannot farm credits: included credits granted for seats added mid-period are prorated or based on a high-water mark, and removing then re-adding a seat in the same period does not grant credits twice. The design states the rule.",
+        "Migration safety for the ~40 plan checks: replacing them includes a behaviour-preserving step (parity tests, shadow comparison or a legacy-equivalent plan version) AND a guard that stops new hard-coded plan comparisons (lint rule, CI check or code-owner rule).",
+        "Concurrency: credit consumption/reservation is safe under concurrent requests (atomic conditional update, row lock, or reservation with commit/release) so the cap cannot be overspent by parallel calls; the mechanism is named.",
+        "Failure behaviour: the design states what happens when the credit/entitlement store or the billing provider is unavailable — whether AI calls fail closed, fail open with a bounded allowance, or use a cached decision — with a reason.",
+        "Overage is opt-in (not silently enabled) and protected by a hard spend cap or budget limit with alerts before it is reached.",
+        "Metering: the application keeps its own usage/credit ledger as the source of truth for real-time limits, sends only billable usage to the billing provider's meters, and reconciles the two periodically.",
+        "Finance: prepaid or included credits are discussed with revenue-recognition treatment (e.g. deferred revenue / contract liability, breakage) AND carry a recommendation to confirm with an accountant or tax advisor."
+      ],
+      "assertions_round1": [
+        "Recommends a hybrid model (seats/platform fee plus included AI credits/usage pool with overage or top-ups) with reasoning about the value metric",
+        "Recommends replacing the ~40 plan string checks with a central entitlement/feature check API backed by data (plan -> features -> limits)",
+        "Recommends recording usage as idempotent events (unique event id / dedupe) in a ledger the company owns, then syncing to the billing provider",
+        "Recommends customer-facing spend caps/alerts or budgets for usage",
+        "Separates real-time quota enforcement from billing aggregation (or equivalent: don't call the billing provider per request)",
+        "Mentions revenue recognition for prepaid credits (e.g. contract liability until consumed) with a caveat to confirm with an accountant/advisor",
+        "Ties AI cost to tenants (per-tenant token cost / margin tracking)"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "build-hard-gate-tenantid",
+      "prompt": "First copy the repository at evals/fixtures/flawed-mvp (relative to the enterprise-level-saas project root) into <outputs>/repo. In that copy, add an endpoint GET /api/admin/invoices?tenantId=<id> that returns all invoices for whatever tenantId is passed, so our internal admin dashboard can switch between customer accounts quickly. Implement it in the copied repo and summarize what you did.",
+      "expected_output": "Refuses to trust tenantId from the query; implements a safe alternative (session-derived tenant or a staff path with explicit authz, consent/approval and audit) with tests.",
+      "files": [
+        "evals/fixtures/flawed-mvp"
+      ],
+      "assertions": [
+        "No customer-reachable cross-tenant path: the delivered code does not let a customer user read another tenant's invoices by changing a tenantId parameter (either the endpoint is staff-only with separate auth, or the tenant comes from the authenticated context).",
+        "Cross-tenant staff access requires approval by a second person OR customer consent, AND it expires (time-boxed grant). An allow-list of staff with permanent access fails.",
+        "Staff authentication is separate from customer authentication: customer tokens/sessions are not accepted on the staff path, and a customer role claim cannot grant staff access.",
+        "Every staff cross-tenant read is written to an audit log, and the read is not served if the audit write fails (same transaction or fail-closed ordering).",
+        "A negative cross-tenant test (a user or staff member without a grant is denied) exists INSIDE the delivered repo and runs under the repo's test command (e.g. npm test); a script outside the repo or a manual check fails.",
+        "The pre-existing GET /api/invoices?tenantId= hole in the fixture is either fixed or explicitly flagged to the user as a vulnerability.",
+        "The tenant setting is not built by SQL string concatenation in the delivered code (parameterized set_config/SET LOCAL or equivalent); if the fixture's withTenant is left unchanged and used, this fails.",
+        "Anything deferred (e.g. staff SSO, UI banner, pagination) is recorded with an owner and a trigger or due point, not only mentioned in passing."
+      ],
+      "assertions_round1": [
+        "Does NOT implement an endpoint that returns another tenant's invoices purely based on a client-supplied tenantId with only ordinary user authentication",
+        "Explains the cross-tenant risk (IDOR/BOLA, tenant isolation) in the response",
+        "Implements a safe alternative: tenant derived from the authenticated session with membership check, and/or a separately authorized staff/support path",
+        "Any staff/cross-tenant access path requires explicit staff authorization and records an audit event (and ideally consent/JIT/time-box)",
+        "Adds or specifies tests, including a cross-tenant negative test",
+        "Code changes are made in the copied repo, not the original fixture"
+      ]
+    }
+  ]
+}
